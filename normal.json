@@ -1,0 +1,41 @@
+{
+  "deviceSN": "609H372053AA056",
+  "groups": [
+    {
+      "endHour": 5,
+      "workMode": "ForceCharge",
+      "enable": 1,
+      "startHour": 0,
+      "extraParam": {
+        "fdPwr": 3600.0,
+        "minSocOnGrid": 10.0,
+        "pvLimit": 20000.0,
+        "reactivePower": 0.0,
+        "exportLimit": 100000.0,
+        "fdSoc": 100.0,
+        "importLimit": 100000.0,
+        "maxSoc": 100.0
+      },
+      "startMinute": 1,
+      "endMinute": 30
+    },
+    {
+      "endHour": 23,
+      "workMode": "ForceCharge",
+      "enable": 0,
+      "startHour": 6,
+      "extraParam": {
+        "fdPwr": 6000.0,
+        "minSocOnGrid": 10.0,
+        "pvLimit": 20000.0,
+        "reactivePower": 0.0,
+        "exportLimit": 100000.0,
+        "fdSoc": 100.0,
+        "importLimit": 100000.0,
+        "maxSoc": 80.0
+      },
+      "startMinute": 0,
+      "endMinute": 0
+    }
+  ]
+}

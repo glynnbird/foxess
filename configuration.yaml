@@ -4,50 +4,31 @@
 # Adjust paths and entity IDs as needed for your setup
 
 shell_command:
-  # Get current working mode
-  foxess_get_mode: "python3 /config/custom_components/foxess/foxess_control.py get"
-
-  # Set working modes
-  foxess_self_use: "python3 /config/custom_components/foxess/foxess_control.py selfuse"
-  foxess_backup: "python3 /config/custom_components/foxess/foxess_control.py backup"
-  foxess_feedin: "python3 /config/custom_components/foxess/foxess_control.py feedin"
-  foxess_peakshaving: "python3 /config/custom_components/foxess/foxess_control.py peakshaving"
+  foxess_normal: "python3 /homeassistant/custom_components/foxess/foxess_control.py normal"
+  foxess_force_charge: "python3 /homeassistant/custom_components/foxess/foxess_control.py force_charge"
+  foxess_get_schedule: "python3 /homeassistant/custom_components/foxess/foxess_control.py get_schedule"
 
 automation:
   # Example automation: Switch to backup mode when EV starts charging
-  - alias: "FoxESS: Backup mode when EV charging"
-    trigger:
-      - platform: state
-        entity_id: sensor.ohme_charger_status  # Replace with your EV charger status entity
-        to: "charging"
-    action:
-      - service: shell_command.foxess_backup
+  - alias: "FoxESS: Force charge when EV charging"
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.ohme_is_charging  
+        from: 
+          - "off"
+        to: 
+          - "on"
+    actions:
+      - action: shell_command.foxess_force_charge
 
   # Example automation: Return to self-use mode after EV stops charging
-  - alias: "FoxESS: Return to SelfUse after EV charging"
-    trigger:
-      - platform: state
-        entity_id: sensor.ohme_charger_status  # Replace with your EV charger status entity
-        from: "charging"
-    action:
-      - service: shell_command.foxess_self_use
-
-  # Example automation: Maximize export during peak solar hours
-  - alias: "FoxESS: Feed-in mode during peak sun hours"
-    trigger:
-      - platform: time
-        at: "12:00:00"
-    condition:
-      - condition: numeric_state
-        entity_id: sensor.solar_power  # Replace with your solar power sensor
-        above: 2000  # Adjust threshold as needed
-    action:
-      - service: shell_command.foxess_feedin
-
-  # Example automation: Return to self-use in evening
-  - alias: "FoxESS: Self-use mode in evening"
-    trigger:
-      - platform: time
-        at: "18:00:00"
-    action:
-      - service: shell_command.foxess_self_use
+  - alias: "FoxESS: Return to normal after EV charging"
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.ohme_is_charging  
+        from: 
+          - "on"
+        to: 
+          - "off"
+    actions:
+      - action: shell_command.foxess_normal

@@ -39,38 +39,10 @@ This solution provides a way to control the working mode of FoxESS K series inve
 You can find your inverter's serial number in several ways:
 
 1. Through the FoxESS app or web portal
-2. Using the API: Run `python3 foxess_control.py get` after setting up the API key (it will show an error but reveal the SN)
+2. Using the API: Run `python3 foxess_control.py get_schedule` after setting up the API key (it will show an error but reveal the SN)
 3. Check the physical label on your inverter
 
 ## Usage
-
-### Command Line
-
-The script supports the following commands:
-
-```bash
-# Get current working mode
-python3 foxess_control.py get
-
-# Set to Self-Use mode (prioritize home consumption)
-python3 foxess_control.py selfuse
-
-# Set to Backup mode (battery backup priority)
-python3 foxess_control.py backup
-
-# Set to Feed-in mode (maximize grid export)
-python3 foxess_control.py feedin
-
-# Set to Peak Shaving mode
-python3 foxess_control.py peakshaving
-```
-
-### Working Modes
-
-- **SelfUse**: Prioritizes home energy consumption, uses battery when solar insufficient
-- **Backup**: **Recommended for EV charging** - Battery acts as backup power, house draws from grid while solar charges battery, preventing battery discharge during charging
-- **Feedin**: Maximizes energy export to grid, uses all available solar
-- **PeakShaving**: Balances load during peak demand periods
 
 ## Home Assistant Integration
 
@@ -98,10 +70,10 @@ Add the following shell commands to your `configuration.yaml`:
 
 ```yaml
 shell_command:
-  foxess_backup: "python3 /config/custom_components/foxess/foxess_control.py backup"
-  foxess_self_use: "python3 /config/custom_components/foxess/foxess_control.py selfuse"
-  foxess_feedin: "python3 /config/custom_components/foxess/foxess_control.py feedin"
-  foxess_get_mode: "python3 /config/custom_components/foxess/foxess_control.py get"
+  foxess_normal: "python3 /homeassistant/custom_components/foxess/foxess_control.py normal"
+  foxess_force_charge: "python3 /homeassistant/custom_components/foxess/foxess_control.py force_charge"
+  foxess_get_schedule: "python3 /homeassistant/custom_components/foxess/foxess_control.py get_schedule"
+
 ```
 
 **Note**: Use `/config/` path if accessing via Home Assistant File Editor, or `/homeassistant/` if using Samba shares. Both point to the same location.
@@ -118,16 +90,11 @@ First, test the script works by running it directly. Use the Terminal add-on or 
 
 ```bash
 # Navigate to the script location
-cd /config/custom_components/foxess
+cd /homeassistant/custom_components/foxess
 
 # Test getting current mode
-python3 foxess_control.py get
+python3 foxess_control.py get_schedule
 
-# Test setting backup mode
-python3 foxess_control.py backup
-
-# Test setting self-use mode
-python3 foxess_control.py selfuse
 ```
 
 You should see JSON responses indicating success (errno: 0).
@@ -248,3 +215,7 @@ Feel free to submit issues or pull requests to improve this solution.
 ## License
 
 This project is provided as-is without warranty. Use at your own risk.
+
+## API Ref
+
+https://www.foxesscloud.com/public/i18n/en/OpenApiDocument.html#set20the20time20segment20information0a3ca20id3dset20the20time20segment20information13733e203ca3e

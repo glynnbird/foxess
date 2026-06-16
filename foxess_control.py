@@ -12,19 +12,27 @@ import sys
 import json
 
 # Configuration - Replace with your actual values
-API_KEY = "your_api_key_here"  # Get from FoxESS personal center -> API Management
-INVERTER_SN = "your_inverter_serial_number_here"  # Your inverter's serial number
+API_KEY = "xxxx"  # Get from FoxESS personal center -> API Management
+INVERTER_SN = "yyyy"  # Your inverter's serial number
 
 # API Configuration
 DOMAIN = "https://www.foxesscloud.com"
 LANG = "en"
 
+def md5c(text="", _type="lower"):
+    res = hashlib.md5(text.encode(encoding="UTF-8")).hexdigest()
+    if _type.__eq__("lower"):
+        return res
+    else:
+        return res.upper()
+
 def get_signature(path: str, token: str) -> tuple[str, str]:
     """Generate API signature for authentication."""
-    timestamp = str(int(time.time() * 1000))
-    signature_string = f"{path}\r\n{token}\r\n{timestamp}"
-    signature = hashlib.md5(signature_string.encode()).hexdigest()
-    return signature, timestamp
+    timestamp = round(time.time() * 1000)
+    signature_string = rf"{path}\r\n{token}\r\n{timestamp}"
+    signature = md5c(text=signature_string)
+    return signature, str(timestamp)
+
 
 def get_headers(path: str) -> dict:
     """Generate request headers with authentication."""
@@ -37,21 +45,32 @@ def get_headers(path: str) -> dict:
         "lang": LANG
     }
 
-def set_work_mode(mode: str) -> dict:
-    """Set the working mode of the inverter."""
-    path = "/op/v0/device/setting/set"
+def get_schedule() -> dict:
+    """Get the current schedule of the inverter."""
+    path = "/op/v3/device/scheduler/get"
     url = DOMAIN + path
-    payload = {"sn": INVERTER_SN, "key": "WorkMode", "value": mode}
+    payload = {"deviceSN": INVERTER_SN}
+    response = requests.post(url, json=payload, headers=get_headers(path))
+    return response.json() 
+
+def force_charge() -> dict:
+    """Set the inverter to ForceCharge mode."""
+    path = "/op/v2/device/scheduler/enable"
+    url = DOMAIN + path
+    with open("forcecharge.json", "r") as f:
+        payload = json.load(f)
     response = requests.post(url, json=payload, headers=get_headers(path))
     return response.json()
 
-def get_work_mode() -> dict:
-    """Get the current working mode of the inverter."""
-    path = "/op/v0/device/setting/get"
+def normal() -> dict:
+    """Set the inverter to Normal mode."""
+    path = "/op/v2/device/scheduler/enable"
     url = DOMAIN + path
-    payload = {"sn": INVERTER_SN, "key": "WorkMode"}
+    with open("normal.json", "r") as f:
+        payload = json.load(f)
     response = requests.post(url, json=payload, headers=get_headers(path))
     return response.json()
+
 
 def main():
     """Main function to handle command line arguments."""
@@ -63,21 +82,18 @@ def main():
 
     command = sys.argv[1].lower()
 
-    if command == "get":
-        result = get_work_mode()
+    if command == "force_charge":
+        result = force_charge()
         print(json.dumps(result, indent=2))
-    elif command in ["selfuse", "backup", "feedin", "peakshaving"]:
-        mode_map = {
-            "selfuse": "SelfUse",
-            "backup": "Backup",
-            "feedin": "Feedin",
-            "peakshaving": "PeakShaving"
-        }
-        result = set_work_mode(mode_map[command])
+    elif command == "normal":
+        result = normal()
+        print(json.dumps(result, indent=2))
+    elif command == "get_schedule":
+        result = get_schedule()
         print(json.dumps(result, indent=2))
     else:
         print("Error: Invalid command")
-        print("Valid commands: get, selfuse, backup, feedin, peakshaving")
+        print("Valid commands: force_charge, normal, get_schedule")
         sys.exit(1)
 
 if __name__ == "__main__":
