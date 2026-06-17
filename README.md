@@ -22,10 +22,8 @@ This solution provides a way to control the working mode of FoxESS inverters thr
 1. Clone or download this repository
 2. Install required Python packages:
    ```bash
-   pip install -r requirements.txt
-   ```
-   Or manually:
-   ```bash
+   python -m venv .venv
+   source ./venv/bin/activate
    pip install requests
    ```
 3. Edit `foxess_control.py` and replace the placeholders:
