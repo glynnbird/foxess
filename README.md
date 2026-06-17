@@ -1,10 +1,10 @@
-# FoxESS K Series Inverter Control via API
+# FoxESS Inverter Control via API
 
-This solution provides a way to control the working mode of FoxESS K series inverters through their Open API. It includes a Python script for direct API interaction and Home Assistant integration for automation.
+This solution provides a way to control the working mode of FoxESS inverters through their Open API. It includes a Python script for direct API interaction and Home Assistant integration for automation.
 
 ## Prerequisites
 
-- A FoxESS account with a K series inverter
+- A FoxESS account with an inverter
 - API key from FoxESS cloud platform
 - Python 3.x installed
 - Home Assistant (optional, for automation)
@@ -70,10 +70,8 @@ Add the following shell commands to your `configuration.yaml`:
 
 ```yaml
 shell_command:
-  foxess_normal: "python3 /homeassistant/custom_components/foxess/foxess_control.py normal"
-  foxess_force_charge: "python3 /homeassistant/custom_components/foxess/foxess_control.py force_charge"
-  foxess_get_schedule: "python3 /homeassistant/custom_components/foxess/foxess_control.py get_schedule"
-
+  foxess_normal: bash ./custom_components/foxess/normal.sh
+  foxess_force_charge: bash ./custom_components/foxess/force_charge.sh"
 ```
 
 **Note**: Use `/config/` path if accessing via Home Assistant File Editor, or `/homeassistant/` if using Samba shares. Both point to the same location.
@@ -92,8 +90,8 @@ First, test the script works by running it directly. Use the Terminal add-on or 
 # Navigate to the script location
 cd /homeassistant/custom_components/foxess
 
-# Test getting current mode
-python3 foxess_control.py get_schedule
+# Test setting current mode to normal
+./normal.sh
 
 ```
 
@@ -104,52 +102,62 @@ You should see JSON responses indicating success (errno: 0).
 Once the script works, test the shell commands through Home Assistant:
 
 1. Go to **Developer Tools** → **Actions** tab
-2. In the **Service** dropdown, select `shell_command.foxess_get_mode`
+2. In the **Service** dropdown, select `shell_command.foxess_normal`
 3. Click **Call Service**
-
-The service should return the current working mode of your inverter. The response will be a JSON object containing the mode information, typically showing something like:
-
-```json
-{
-  "errno": 0,
-  "result": {
-    "value": "SelfUse",
-    "unit": "",
-    "precision": 0,
-    "range": {
-      "min": 0,
-      "max": 0
-    }
-  }
-}
-```
-
-The current mode is indicated by the `value` field in the `result` object (possible values: "SelfUse", "Backup", "Feedin", "PeakShaving").
 
 ### 3. Create Automations
 
-Once testing is successful, create your automations. Here's an example for EV charging coordination:
+Once testing is successful, create your automations. Here's an example for charging the home
+battery when the EV is charging:
 
 ```yaml
-automation:
-  - alias: "Backup mode when EV charging"
-    trigger:
-      - platform: state
-        entity_id: sensor.ohme_charger_status  # adjust to your Ohme entity
-        to: "charging"
-    action:
-      - service: shell_command.foxess_backup
-
-  - alias: "Return to SelfUse after EV charging"
-    trigger:
-      - platform: state
-        entity_id: sensor.ohme_charger_status
-        from: "charging"
-    action:
-      - service: shell_command.foxess_self_use
+alias: Fox Force Charge when Ohme is charging
+description: ""
+triggers:
+  - trigger: state
+    entity_id:
+      - input_boolean.ohme_is_charging
+    from:
+      - "off"
+    to:
+      - "on"
+conditions: []
+actions:
+  - action: shell_command.foxess_force_charge
+  - action: input_text.set_value
+    metadata: {}
+    target:
+      entity_id: input_text.foxess_mode
+    data:
+      value: Force Charge
+mode: single
 ```
 
-**Note**: Adjust the `entity_id` to match your Ohme charger's status sensor.
+and another which reverts to "self-use" when charging stops:
+
+
+```yaml
+alias: Fox Stop Charging when Ohme stops charging
+description: ""
+triggers:
+  - trigger: state
+    entity_id:
+      - input_boolean.ohme_is_charging
+    from:
+      - "on"
+    to:
+      - "off"
+conditions: []
+actions:
+  - action: shell_command.foxess_normal
+  - action: input_text.set_value
+    metadata: {}
+    target:
+      entity_id: input_text.foxess_mode
+    data:
+      value: Self Use
+mode: single
+```
 
 ## API Details
 
